@@ -33,11 +33,14 @@ class PdfService:
         paginas_ocr: list[int] = []
 
         if sem_texto and self._ocr:
-            paginas_ocr = sem_texto[:OCR_MAX_PAGINAS]
+            tentadas = sem_texto[:OCR_MAX_PAGINAS]
+            lidas = self._ocr.transcrever_paginas(conteudo, tentadas)
 
-            for i, texto in self._ocr.transcrever_paginas(conteudo, paginas_ocr).items():
+            for i, texto in lidas.items():
                 paginas_texto[i] = texto
 
+            paginas_ocr = [i for i in tentadas if lidas.get(i)]
+        
         return TranscricaoResponse(
             nome_arquivo=nome_arquivo,
             total_paginas=len(leitor.pages),
