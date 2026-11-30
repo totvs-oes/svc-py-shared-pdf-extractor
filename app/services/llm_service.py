@@ -70,3 +70,35 @@ class LlmService:
             return json.loads(raw), modelo
         except json.JSONDecodeError as e:
             raise LlmRespostaInvalidaError(f"LLM não retornou JSON válido: {raw[:200]}") from e
+
+    def transcrever_imagem(self, imagem_base64: str, model: str | None = None) -> str:
+        """OCR: devolve o texto de uma página (imagem JPEG em base64)"""
+        modelo = model or os.environ.get("LLM_MODEL_VISAO") or self._default_model
+
+        try:
+            response = self._client.chat.completions.create(
+                model=modelo,
+                temperature=0,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "Você faz OCR de documentos. Transcreva fielmente todo o texto da imagem, linha a linha, "
+                            "mantendo números, valores, datas e a ordem das colunas das tabelas. "
+                            "Não resuma, não traduza e não comente. Se um trecho estiver ilegível, escreva [ilegível]"
+                            "não use blocos de código markdown."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": "Transcreva esta página."},
+                            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{imagem_base64}"}},
+                        ],
+                    },
+                ],
+            )
+        except OpenAIError as e:
+            raise LlmError(f"Erro no OCR pelo proxy LLM: {e}") from e
+
+        return (response.choices[0].message.content or "").strip()

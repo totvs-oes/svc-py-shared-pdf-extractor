@@ -11,4 +11,5 @@ class ExtracaoResponse(BaseModel):
     nome_arquivo: str
     total_paginas: int
     modelo_usado: str
+    paginas_ocr: list[int]
     resultado: Any # JSON parseado retornado pelo LLM
